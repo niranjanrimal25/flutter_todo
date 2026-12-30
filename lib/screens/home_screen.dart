@@ -275,7 +275,10 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                // Wrap, not Row: this can never overflow on a narrow phone
+                // or at a large system text scale.
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       '$total ${total == 1 ? 'task' : 'tasks'}',

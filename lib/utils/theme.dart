@@ -221,7 +221,6 @@ class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: accent,
           foregroundColor: onAccent,
-          elevation: 0,
           minimumSize: const Size(0, 46),
           padding: const EdgeInsets.symmetric(horizontal: 18),
           textStyle: const TextStyle(
@@ -281,9 +280,11 @@ class AppTheme {
         ),
       ),
       iconButtonTheme: IconButtonThemeData(
-        style: IconButton.styleFrom(
-          foregroundColor: ink,
-          highlightColor: accent.withValues(alpha: 0.08),
+        style: ButtonStyle(
+          foregroundColor: WidgetStatePropertyAll(ink),
+          overlayColor: WidgetStatePropertyAll(
+            accent.withValues(alpha: 0.08),
+          ),
         ),
       ),
       switchTheme: SwitchThemeData(

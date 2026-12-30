@@ -227,12 +227,16 @@ class HabitCard extends StatelessWidget {
                                 color: accent,
                               ),
                               const SizedBox(width: 3),
-                              Text(
-                                _formatReminderTime(context),
-                                style: TextStyle(
-                                  color: accent,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
+                              Flexible(
+                                child: Text(
+                                  _formatReminderTime(context),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: accent,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
                             ],
