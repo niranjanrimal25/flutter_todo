@@ -20,7 +20,7 @@
                             </imageView>
                         </subviews>
                         <!-- Match flutter_native_splash so iOS never flashes white before Flutter draws. -->
-                        <color key="backgroundColor" red="0.423529" green="0.388235" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <color key="backgroundColor" red="0.109804" green="0.109804" blue="0.117647" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
                         <constraints>
                             <constraint firstItem="YRO-k0-Ey4" firstAttribute="centerX" secondItem="Ze5-6b-2t3" secondAttribute="centerX" id="1a2-6s-vTC"/>
                             <constraint firstItem="YRO-k0-Ey4" firstAttribute="centerY" secondItem="Ze5-6b-2t3" secondAttribute="centerY" id="4X2-HB-R7a"/>

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:flutter/material.dart';
 
@@ -11,7 +12,9 @@ class HabitProvider extends ChangeNotifier {
   List<Habit> _habits = <Habit>[];
   final Map<int, List<HabitLog>> _logsByHabit = <int, List<HabitLog>>{};
 
-  List<Habit> get habits => List<Habit>.unmodifiable(_habits);
+  // Read-only *views*: cheap wrappers around the existing lists instead of a
+  // full copy on every build (these getters are read from list builders).
+  List<Habit> get habits => UnmodifiableListView(_habits);
 
   Habit? habitById(int id) {
     for (final habit in _habits) {
@@ -20,9 +23,21 @@ class HabitProvider extends ChangeNotifier {
     return null;
   }
 
-  List<HabitLog> logsFor(int habitId) => List<HabitLog>.unmodifiable(
-        _logsByHabit[habitId] ?? const <HabitLog>[],
-      );
+  List<HabitLog> logsFor(int habitId) =>
+      UnmodifiableListView(_logsByHabit[habitId] ?? const <HabitLog>[]);
+
+  /// Completed calendar days for one habit, as a set of local midnights.
+  ///
+  /// Callers that need many lookups (a 14-day strip, a month calendar, a
+  /// streak) should build this once instead of re-scanning the whole log list
+  /// for every single day.
+  Set<DateTime> completedDays(int habitId) {
+    final days = <DateTime>{};
+    for (final log in _logsByHabit[habitId] ?? const <HabitLog>[]) {
+      if (log.completed) days.add(_dateOnly(log.date));
+    }
+    return days;
+  }
 
   Future<void> loadHabits() async {
     final loadedHabits = await StorageService.getAllHabits();

@@ -16,10 +16,12 @@ class _PriorityBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      width: 4,
-      height: 56,
+    // A plain container: the bar only changes when the task is edited, so
+    // there is nothing to tween. Slim and rounded reads as a margin mark on
+    // paper rather than a coloured stripe.
+    return Container(
+      width: 3,
+      height: 40,
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(2),
@@ -42,31 +44,42 @@ class _TodoCheckbox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        width: 28,
-        height: 28,
-        decoration: BoxDecoration(
-          color: isCompleted ? AppColors.primary : Colors.transparent,
-          border: Border.all(
-            color: isCompleted
-                ? AppColors.primary
-                : isDark
-                    ? AppColors.darkTextSecondary
-                    : AppColors.textLight,
-            width: 2,
+    final accent = AppColors.accentOf(context);
+    final onAccent = AppColors.onAccentOf(context);
+    final idleBorder =
+        isDark ? AppColors.darkTextLight : AppColors.textLight;
+
+    return Semantics(
+      checked: isCompleted,
+      label: isCompleted ? 'Mark task incomplete' : 'Mark task complete',
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        // 32px visual target inside a comfortable thumb area; the 22px box
+        // keeps the row light while the gesture area stays tappable.
+        child: SizedBox(
+          width: 32,
+          height: 32,
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              curve: Curves.easeOut,
+              width: 22,
+              height: 22,
+              decoration: BoxDecoration(
+                color: isCompleted ? accent : Colors.transparent,
+                border: Border.all(
+                  color: isCompleted ? accent : idleBorder,
+                  width: 1.5,
+                ),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: isCompleted
+                  ? Icon(Icons.check_rounded, size: 14, color: onAccent)
+                  : null,
+            ),
           ),
-          borderRadius: BorderRadius.circular(8),
         ),
-        child: isCompleted
-            ? const Icon(
-                Icons.check_rounded,
-                size: 18,
-                color: Colors.white,
-              )
-            : null,
       ),
     );
   }
@@ -96,9 +109,9 @@ class _CompactCheckbox extends StatelessWidget {
           color: isCompleted ? AppColors.success : Colors.transparent,
           border: Border.all(
             color: isCompleted ? AppColors.success : secondaryColor,
-            width: 2,
+            width: 1.5,
           ),
-          borderRadius: BorderRadius.circular(7),
+          borderRadius: BorderRadius.circular(6),
         ),
         child: isCompleted
             ? const Icon(
@@ -115,12 +128,8 @@ class _CompactCheckbox extends StatelessWidget {
 /// Cached image thumbnail widget - avoids re-decoding on scroll
 class _ImageThumbnail extends StatelessWidget {
   final String imagePath;
-  final bool isDark;
 
-  const _ImageThumbnail({
-    required this.imagePath,
-    required this.isDark,
-  });
+  const _ImageThumbnail({required this.imagePath});
 
   @override
   Widget build(BuildContext context) {
@@ -138,11 +147,11 @@ class _ImageThumbnail extends StatelessWidget {
           return Container(
             width: 56,
             height: 56,
-            color: AppColors.primary.withValues(alpha: 0.1),
+            color: AppColors.surfaceMutedOf(context),
             child: Icon(
               Icons.broken_image_outlined,
-              color: isDark ? AppColors.primaryLight : AppColors.primary,
-              size: 24,
+              color: AppColors.faintInkOf(context),
+              size: 22,
             ),
           );
         },
@@ -165,20 +174,25 @@ class _InfoChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textColor = AppColors.mutedInkOf(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
+        color: AppColors.surfaceMutedOf(context),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: color),
+          Icon(icon, size: 11, color: color),
           const SizedBox(width: 4),
           Text(
             label,
-            style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w500),
+            style: TextStyle(
+              fontSize: 11,
+              color: textColor,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ],
       ),
@@ -218,7 +232,7 @@ class _CompactTodoCard extends StatelessWidget {
         margin: EdgeInsets.zero,
         child: InkWell(
           onTap: onEdit,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
             child: Row(
@@ -337,7 +351,7 @@ class TodoCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
             color: color,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(10),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -383,12 +397,16 @@ class TodoCard extends StatelessWidget {
           child: Card(
             child: InkWell(
               onTap: onEdit,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(14),
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _PriorityBar(color: todo.priority.color),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: _PriorityBar(color: todo.priority.color),
+                    ),
                     const SizedBox(width: 12),
                     _TodoCheckbox(
                       isCompleted: todo.isCompleted,
@@ -401,7 +419,6 @@ class TodoCard extends StatelessWidget {
                         onTap: () => _showImagePreview(context),
                         child: _ImageThumbnail(
                           imagePath: todo.imagePath!,
-                          isDark: isDark,
                         ),
                       ),
                     ],
@@ -412,9 +429,13 @@ class TodoCard extends StatelessWidget {
                         children: [
                           Text(
                             todo.title,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 16,
+                              fontSize: 15,
+                              height: 1.3,
                               fontWeight: FontWeight.w600,
+                              letterSpacing: -0.1,
                               color: todo.isCompleted
                                   ? (isDark
                                       ? AppColors.darkTextSecondary
@@ -471,11 +492,10 @@ class TodoCard extends StatelessWidget {
                                     child: LinearProgressIndicator(
                                       minHeight: 5,
                                       value: todo.subtaskProgress,
-                                      backgroundColor: AppColors.primary
-                                          .withValues(alpha: 0.12),
-                                      valueColor:
-                                          const AlwaysStoppedAnimation<Color>(
-                                        AppColors.primary,
+                                      backgroundColor:
+                                          AppColors.hairlineOf(context),
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        AppColors.accentOf(context),
                                       ),
                                     ),
                                   ),

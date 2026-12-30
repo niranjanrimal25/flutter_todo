@@ -56,55 +56,53 @@ class _NepaliCalendarWidgetState extends State<NepaliCalendarWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkCard : AppColors.cardWhite,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.08),
-            blurRadius: 20,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildHeader(),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 250),
-            switchInCurve: Curves.easeIn,
-            switchOutCurve: Curves.easeOut,
-            child: _expanded
-                ? Column(
-                    key: const ValueKey('calendar-grid'),
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _buildDayLabels(),
-                      _buildCalendarGrid(),
-                      const SizedBox(height: 6),
-                    ],
-                  )
-                : _buildCollapsedStrip(isDark, key: const ValueKey('calendar-strip')),
-          ),
-        ],
+    return RepaintBoundary(
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceOf(context),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.hairlineOf(context)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildHeader(),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              switchInCurve: Curves.easeOut,
+              switchOutCurve: Curves.easeIn,
+              child: _expanded
+                  ? Column(
+                      key: const ValueKey('calendar-grid'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildDayLabels(),
+                        _buildCalendarGrid(),
+                        const SizedBox(height: 6),
+                      ],
+                    )
+                  : _buildCollapsedStrip(
+                      key: const ValueKey('calendar-strip'),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildCollapsedStrip(bool isDark, {Key? key}) {
+  Widget _buildCollapsedStrip({Key? key}) {
+    final muted = AppColors.mutedInkOf(context);
     return Padding(
       key: key,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
       child: Row(
         children: [
           Icon(
-            Icons.calendar_month_rounded,
-            size: 18,
-            color: AppColors.primary.withValues(alpha: 0.8),
+            Icons.calendar_today_rounded,
+            size: 15,
+            color: muted,
           ),
           const SizedBox(width: 10),
           Text(
@@ -112,113 +110,101 @@ class _NepaliCalendarWidgetState extends State<NepaliCalendarWidget> {
             '${_toNepaliDigits(_today.day)}, '
             '${_toNepaliDigits(_today.year)}',
             style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: isDark ? AppColors.darkTextPrimary : AppColors.textDark,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
+              color: AppColors.inkOf(context),
             ),
           ),
           const Spacer(),
-          const Text(
-            'विस्तार गर्नुहोस्',
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.primary,
-              fontWeight: FontWeight.w500,
-            ),
+          Text(
+            'महिना',
+            style: TextStyle(fontSize: 11.5, color: muted),
           ),
-          const SizedBox(width: 4),
-          const Icon(Icons.keyboard_arrow_down_rounded,
-              color: AppColors.primary, size: 20),
+          const SizedBox(width: 2),
+          Icon(
+            Icons.keyboard_arrow_down_rounded,
+            color: muted,
+            size: 18,
+          ),
         ],
       ),
     );
   }
 
   Widget _buildHeader() {
+    final ink = AppColors.inkOf(context);
+    final muted = AppColors.mutedInkOf(context);
+
     return GestureDetector(
       onTap: () => setState(() => _expanded = !_expanded),
+      behavior: HitTestBehavior.opaque,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [AppColors.primary, Color(0xFF8B83FF)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(16),
-            topRight: Radius.circular(16),
+        padding: const EdgeInsets.fromLTRB(6, 8, 8, 8),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: AppColors.hairlineOf(context)),
           ),
         ),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             IconButton(
               visualDensity: VisualDensity.compact,
+              tooltip: 'Previous month',
               onPressed: () {
                 setState(() {
                   if (_currentMonth.month == 1) {
-                    _currentMonth = NepaliDateTime(
-                        _currentMonth.year - 1, 12);
+                    _currentMonth =
+                        NepaliDateTime(_currentMonth.year - 1, 12);
                   } else {
                     _currentMonth = NepaliDateTime(
                         _currentMonth.year, _currentMonth.month - 1);
                   }
                 });
               },
-              icon: const Icon(Icons.chevron_left_rounded,
-                  color: Colors.white, size: 22),
+              icon: Icon(Icons.chevron_left_rounded, color: muted, size: 20),
             ),
             Expanded(
               child: Column(
                 children: [
                   Text(
-                    '${_nepaliMonths[_currentMonth.month - 1]} ${_toNepaliDigits(_currentMonth.year)}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                    '${_nepaliMonths[_currentMonth.month - 1]} '
+                    '${_toNepaliDigits(_currentMonth.year)}',
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.1,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 1),
                   Text(
                     _getEnglishMonthRange(),
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.7),
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: muted, fontSize: 10.5),
                   ),
                 ],
               ),
             ),
             IconButton(
               visualDensity: VisualDensity.compact,
+              tooltip: 'Next month',
               onPressed: () {
                 setState(() {
                   if (_currentMonth.month == 12) {
-                    _currentMonth = NepaliDateTime(
-                        _currentMonth.year + 1, 1);
+                    _currentMonth = NepaliDateTime(_currentMonth.year + 1, 1);
                   } else {
                     _currentMonth = NepaliDateTime(
                         _currentMonth.year, _currentMonth.month + 1);
                   }
                 });
               },
-              icon: const Icon(Icons.chevron_right_rounded,
-                  color: Colors.white, size: 22),
+              icon: Icon(Icons.chevron_right_rounded, color: muted, size: 20),
             ),
-            GestureDetector(
-              onTap: () => setState(() => _expanded = !_expanded),
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: Icon(
-                  _expanded
-                      ? Icons.keyboard_arrow_up_rounded
-                      : Icons.keyboard_arrow_down_rounded,
-                  color: Colors.white,
-                  size: 24,
-                ),
-              ),
+            Icon(
+              _expanded
+                  ? Icons.keyboard_arrow_up_rounded
+                  : Icons.keyboard_arrow_down_rounded,
+              color: muted,
+              size: 18,
             ),
           ],
         ),
@@ -227,7 +213,6 @@ class _NepaliCalendarWidgetState extends State<NepaliCalendarWidget> {
   }
 
   Widget _buildDayLabels() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.fromLTRB(6, 8, 6, 2),
       child: Row(
@@ -243,10 +228,8 @@ class _NepaliCalendarWidgetState extends State<NepaliCalendarWidget> {
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: isSaturday
-                    ? AppColors.danger
-                    : isDark
-                        ? AppColors.darkTextSecondary
-                        : AppColors.textGrey,
+                    ? AppColors.danger.withValues(alpha: 0.85)
+                    : AppColors.mutedInkOf(context),
               ),
             ),
           );
@@ -356,7 +339,10 @@ class _NepaliCalendarWidgetState extends State<NepaliCalendarWidget> {
     VoidCallback? onTap,
     Key? cellKey,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = AppColors.accentOf(context);
+    final onAccent = AppColors.onAccentOf(context);
+    final ink = AppColors.inkOf(context);
+    final faint = AppColors.faintInkOf(context);
     return GestureDetector(
       key: cellKey,
       onTap: onTap,
@@ -365,33 +351,26 @@ class _NepaliCalendarWidgetState extends State<NepaliCalendarWidget> {
         height: 34,
         margin: const EdgeInsets.symmetric(vertical: 1),
         decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primary
-              : isToday
-                  ? AppColors.primary.withValues(alpha: 0.15)
-                  : Colors.transparent,
+          color: isSelected ? accent : Colors.transparent,
           shape: BoxShape.circle,
           border: isToday && !isSelected
-              ? Border.all(color: AppColors.primary, width: 1.5)
+              ? Border.all(color: accent, width: 1)
               : null,
         ),
         child: Center(
           child: Text(
             _toNepaliDigits(day),
             style: TextStyle(
-              fontSize: 14,
-              fontWeight: isToday || isSelected
-                  ? FontWeight.bold
-                  : FontWeight.normal,
+              fontSize: 13.5,
+              fontWeight:
+                  isToday || isSelected ? FontWeight.w600 : FontWeight.w400,
               color: !isCurrentMonth
-                  ? (isDark ? AppColors.darkTextSecondary : AppColors.textLight)
+                  ? faint
                   : isSelected
-                      ? Colors.white
+                      ? onAccent
                       : isSaturday
                           ? AppColors.danger
-                          : isDark
-                              ? AppColors.darkTextPrimary
-                              : AppColors.textDark,
+                          : ink,
             ),
           ),
         ),

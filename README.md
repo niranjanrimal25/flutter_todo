@@ -8,7 +8,7 @@ A beautiful todo app with reminders, alarms and a timer, built with Flutter.
 - 🖼️ Optional task image attachments from the camera or gallery, with preview, replace, remove, and persistent local storage
 - ☑️ Subtasks / checklists with add, edit, delete, completion toggles, and progress tracking
 - 🎵 Built-in and custom alarm tones with five-second previews and persistent device-file imports
-- 🚀 Native `flutter_native_splash` launch screen followed by an animated branded loading screen while local data loads
+- 🚀 Native `flutter_native_splash` launch screen followed by a short, static branded hand-off while local data loads
 - 🎨 Branded launcher icon setup for Android adaptive icons and iOS using `flutter_launcher_icons`
 - ✅ Reusable in-app SnackBar confirmations for task, alarm, and timer actions
 - 🔔 **Recurring task reminders** — optional per-task ON/OFF reminders every 1–24 hours, with due-time anchoring, stable notification IDs, reboot/process-death recovery, and notification deep links back to the task
@@ -24,6 +24,7 @@ A beautiful todo app with reminders, alarms and a timer, built with Flutter.
 - 🎙️ Private in-app voice commands with live transcript, rule-based parsing, and review-before-save for tasks and habits
 - 🎙️ Android 2x1 “Voice Add” home-screen widget that opens directly into listening mode
 - 🌙 Light & dark themes (dark mode covers cards, chips, dialogs, pickers, and system surfaces)
+- 🖤 Classic paper-and-ink design system: warm paper background, white surfaces, 1px hairlines instead of drop shadows, one muted slate accent
 - 🔔 Alarms & timer ring a custom alarm tone even when the app is closed
 - 💾 Local persistence with SQLite (`sqflite`)
 - ☁️ Optional private Firebase sync between Android and iPhone using the same account
@@ -49,6 +50,73 @@ flutter test
 - `lib/services/` — `storage_service.dart` (sqflite), `firebase_sync_service.dart`, `voice_command_parser.dart`, `image_storage_service.dart`, `notification_service.dart`
 - `lib/widgets/` — todo cards, Kanban view, Nepali calendar widget, Nepali date picker dialog, empty state
 - `lib/utils/` — theme and shared constants
+
+## Design system & performance
+
+### Colour and layout
+![Design system](docs/design-system.png)
+
+`lib/utils/constants.dart` holds every colour; `lib/utils/theme.dart` turns
+them into two cached `ThemeData` objects (light and dark). The palette is
+intentionally small:
+
+| Token | Light | Dark | Used for |
+| --- | --- | --- | --- |
+| `background` | `#F6F5F1` | `#121213` | app canvas |
+| `cardWhite` | `#FFFFFF` | `#1B1B1D` | cards, sheets, dialogs |
+| `border` | `#E5E2DA` | `#2C2C2F` | 1px hairlines |
+| `textDark` | `#1B1B1A` | `#F3F2EF` | primary text |
+| `textGrey` | `#6A6A66` | `#9C9B96` | secondary text |
+| `primary` | `#3D4A57` | light slate | accent / selection / FAB |
+| `success` / `warning` / `danger` | muted green / amber / brick | | meaning only |
+
+Rules that keep it minimal: structure comes from spacing and hairlines, cards
+are flat (`elevation: 0` + 1px border), one accent carries interaction, and
+colour is only used semantically (priority, overdue, success, danger).
+
+### Why the app used to feel laggy
+The stutter was not one bug — it was a pile of small, compounding costs on the
+UI thread:
+
+1. **Everything was built at startup.** `IndexedStack` builds *all* children,
+   so the first frame constructed the Tasks, Alarm/Timer and Habits screens
+   together with their controllers, timers and lists. Tabs are now built on
+   first visit and kept alive afterwards.
+2. **An 850 ms artificial splash delay**, with three repeating animation
+   controllers and two full-screen opacity layers, ran even when the local
+   SQLite read finished in a few milliseconds. The splash is now static, has a
+   240 ms minimum, and fades out in 220 ms.
+3. **Fonts were downloaded at runtime.** `google_fonts` laid out text with a
+   fallback, fetched Poppins, then re-laid-out every visible string (a visible
+   hitch on first launch, and again offline). The app now uses the system UI
+   font — instantly available and sharper at small sizes.
+4. **The theme was rebuilt on every notify.** `AppTheme.lightTheme` was a
+   getter that re-created the whole `ThemeData`, re-ran Google Fonts lookups
+   and invalidated inherited theme lookups for the tree. Both themes are now
+   built once as static finals.
+5. **Whole-list cross-fades.** The task list sat inside an `AnimatedSwitcher`
+   keyed by the active filter, so every filter/search change rebuilt and
+   rasterised every visible card. Rows are now plain, lazily built and wrapped
+   in a `RepaintBoundary`.
+6. **Per-card shadows and per-frame animations.** Elevated cards with blurred
+   shadows are expensive to raster on scrolling; nine `AnimatedContainer`s in
+   the voice meter each started their own implicit animation every frame. Cards
+   are flat now, and the voice meter is a single `CustomPaint`.
+7. **Coarse rebuild scopes.** Screens watched whole providers, so any change
+   rebuilt every row. `Selector` now scopes rebuilds to the rows that changed,
+   and habit day lookups use a pre-computed set instead of re-scanning logs.
+8. **Ripple shader compilation.** `InkSparkle` compiles a fragment shader on
+   the first tap; the theme uses the plain ink ripple instead.
+
+### If it still feels slow on your device
+- Always judge smoothness on a **release build**:
+  `flutter build apk --release` (debug builds run uncompiled Dart and are
+  expected to jank).
+- Profile with `flutter run --profile` and DevTools → *Performance*; the frame
+  chart should stay under the 16 ms budget (8 ms for 120 Hz displays).
+- On a few older Android GPUs the Impeller renderer can be slower than Skia.
+  A/B test it with `flutter run --profile --no-enable-impeller` before
+  changing anything in code.
 
 ## Notes
 

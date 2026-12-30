@@ -58,31 +58,26 @@ class _TodoKanbanViewState extends State<TodoKanbanView> {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.swipe_rounded,
-                color: AppColors.primary,
-                size: 20,
+                color: AppColors.faintInkOf(context),
+                size: 17,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Long-press a task, then drag it to another column',
+                  'Long-press a task to move it between columns',
                   style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: isDark
-                        ? AppColors.darkTextSecondary
-                        : AppColors.textGrey,
+                    fontSize: 11.5,
+                    color: AppColors.mutedInkOf(context),
                   ),
                 ),
               ),
               Text(
                 '${todos.length} ${todos.length == 1 ? 'task' : 'tasks'}',
                 style: TextStyle(
-                  fontSize: 12,
-                  color: isDark
-                      ? AppColors.darkTextSecondary
-                      : AppColors.textGrey,
+                  fontSize: 11.5,
+                  color: AppColors.mutedInkOf(context),
                 ),
               ),
             ],
@@ -146,28 +141,21 @@ class _TodoKanbanViewState extends State<TodoKanbanView> {
       onAcceptWithDetails: (details) => unawaited(_moveTask(details.data, status)),
       builder: (context, candidates, rejected) {
         final isHovering = candidates.isNotEmpty;
-        final background = isDark ? AppColors.darkCard : AppColors.cardWhite;
+        final background = AppColors.surfaceOf(context);
+        final hairline = AppColors.hairlineOf(context);
 
         return AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: const Duration(milliseconds: 140),
+          curve: Curves.easeOut,
           decoration: BoxDecoration(
             color: isHovering
-                ? accent.withValues(alpha: isDark ? 0.2 : 0.1)
+                ? accent.withValues(alpha: isDark ? 0.16 : 0.07)
                 : background,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: isHovering
-                  ? accent
-                  : accent.withValues(alpha: isDark ? 0.45 : 0.25),
-              width: isHovering ? 2 : 1,
+              color: isHovering ? accent : hairline,
+              width: 1,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: accent.withValues(alpha: isDark ? 0.08 : 0.06),
-                blurRadius: 14,
-                offset: const Offset(0, 5),
-              ),
-            ],
           ),
           child: Column(
             children: [
@@ -175,7 +163,7 @@ class _TodoKanbanViewState extends State<TodoKanbanView> {
               Divider(
                 height: 1,
                 thickness: 1,
-                color: accent.withValues(alpha: 0.18),
+                color: AppColors.hairlineOf(context),
               ),
               Expanded(
                 child: todos.isEmpty
@@ -221,26 +209,25 @@ class _TodoKanbanViewState extends State<TodoKanbanView> {
             child: Text(
               status.label,
               style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-                color: isDark
-                    ? AppColors.darkTextPrimary
-                    : AppColors.textDark,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.1,
+                color: AppColors.inkOf(context),
               ),
             ),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(12),
+              color: AppColors.surfaceMutedOf(context),
+              borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
               '$count',
               style: TextStyle(
-                color: accent,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
+                color: AppColors.mutedInkOf(context),
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -267,19 +254,20 @@ class _TodoKanbanViewState extends State<TodoKanbanView> {
                 isReceivingDrop
                     ? Icons.move_down_rounded
                     : Icons.inbox_rounded,
-                size: 30,
-                color: accent.withValues(alpha: 0.75),
+                size: 26,
+                color: isReceivingDrop
+                    ? accent
+                    : AppColors.faintInkOf(context),
               ),
               const SizedBox(height: 8),
               Text(
                 isReceivingDrop
                     ? 'Drop here'
-                    : 'No ${status.label.toLowerCase()} tasks',
+                    : 'Nothing in ${status.label.toLowerCase()}',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: accent.withValues(alpha: 0.85),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                  color: AppColors.mutedInkOf(context),
+                  fontSize: 11.5,
                 ),
               ),
             ],
@@ -363,7 +351,7 @@ class _TodoKanbanViewState extends State<TodoKanbanView> {
   static Color _statusColor(TodoStatus status) {
     switch (status) {
       case TodoStatus.todo:
-        return AppColors.primary;
+        return AppColors.primaryLight;
       case TodoStatus.inProgress:
         return AppColors.warning;
       case TodoStatus.done:

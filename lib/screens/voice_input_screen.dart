@@ -346,42 +346,46 @@ class _VoiceInputScreenState extends State<VoiceInputScreen>
     );
   }
 
+  /// The live level meter, painted in one pass.
+  ///
+  /// It used to be nine `AnimatedContainer`s rebuilt on every animation tick
+  /// (each one starting its own 120 ms implicit animation), which is the
+  /// classic way to melt a frame budget. A single [CustomPaint] inside a
+  /// [RepaintBoundary] draws the same thing for a fraction of the cost, and
+  /// when the microphone is idle it is not animated at all.
   Widget _buildWaveform(bool isDark) {
-    return AnimatedBuilder(
-      animation: _waveController,
-      builder: (context, _) {
-        return SizedBox(
-          height: 74,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: List.generate( nineBars, (index) {
-              final phase = (_waveController.value + index / nineBars) % 1;
-              final height = _isListening
-                  ? 16 + (phase < 0.5 ? phase : 1 - phase) * 64
-                  : 8.0;
-              return AnimatedContainer(
-                duration: const Duration(milliseconds: 120),
-                width: 5,
-                height: height,
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                decoration: BoxDecoration(
-                  color: _isListening
-                      ? AppColors.primary
-                      : (isDark
-                          ? AppColors.darkTextSecondary
-                          : AppColors.textLight),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              );
-            }),
-          ),
-        );
-      },
+    final color = _isListening
+        ? AppColors.accentOf(context)
+        : AppColors.faintInkOf(context);
+    const size = Size(132, 74);
+
+    if (!_isListening) {
+      return CustomPaint(
+        size: size,
+        painter: _WaveformPainter(
+          progress: 0,
+          color: color,
+          active: false,
+        ),
+      );
+    }
+
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _waveController,
+        builder: (context, _) {
+          return CustomPaint(
+            size: size,
+            painter: _WaveformPainter(
+              progress: _waveController.value,
+              color: color,
+              active: true,
+            ),
+          );
+        },
+      ),
     );
   }
-
-  static const int nineBars = 9;
 
   @override
   void dispose() {
@@ -390,4 +394,51 @@ class _VoiceInputScreenState extends State<VoiceInputScreen>
     _waveController.dispose();
     super.dispose();
   }
+}
+
+class _WaveformPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+  final bool active;
+
+  const _WaveformPainter({
+    required this.progress,
+    required this.color,
+    required this.active,
+  });
+
+  static const int _bars = 9;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    const barWidth = 5.0;
+    const gap = 6.0;
+    final totalWidth = _bars * barWidth + (_bars - 1) * gap;
+    var x = (size.width - totalWidth) / 2;
+
+    for (var i = 0; i < _bars; i++) {
+      final phase = (progress + i / _bars) % 1;
+      final height = active
+          ? 16 + (phase < 0.5 ? phase : 1 - phase) * 56
+          : 8.0;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(x, (size.height - height) / 2, barWidth, height),
+          const Radius.circular(3),
+        ),
+        paint,
+      );
+      x += barWidth + gap;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WaveformPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.color != color ||
+      oldDelegate.active != active;
 }

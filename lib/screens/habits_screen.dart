@@ -22,13 +22,15 @@ const Map<String, IconData> _habitIcons = {
   'sleep': Icons.bedtime_rounded,
 };
 
+/// Muted accents for habits — the same restrained family as the rest of the
+/// app, so a screen with six habits still reads as one composition.
 const List<Color> _habitColors = [
-  AppColors.primary,
-  AppColors.success,
-  Color(0xFF00B8D4),
-  Color(0xFFFF8A65),
-  Color(0xFFAB47BC),
-  Color(0xFF5C6BC0),
+  Color(0xFF3D4A57), // slate
+  Color(0xFF3E6B52), // sage
+  Color(0xFF8A6B4F), // clay
+  Color(0xFF5B6480), // denim
+  Color(0xFF7A5F73), // plum
+  Color(0xFF8A7A3F), // olive
 ];
 
 IconData _habitIcon(String? key) =>
@@ -43,16 +45,7 @@ class HabitsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Habits'),
-        actions: [
-          IconButton(
-            tooltip: 'Add habit',
-            onPressed: () => _openHabitForm(context),
-            icon: const Icon(Icons.add_rounded),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Habits')),
       body: Consumer<HabitProvider>(
         builder: (context, provider, _) {
           if (provider.habits.isEmpty) {
@@ -79,8 +72,8 @@ class HabitsScreen extends StatelessWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openHabitForm(context),
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Add Habit'),
+        icon: const Icon(Icons.add_rounded, size: 20),
+        label: const Text('New habit'),
       ),
     );
   }
@@ -150,13 +143,22 @@ class HabitCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<HabitProvider>();
-    final accent = _habitColor(habit);
     final today = DateTime.now();
-    final streak = provider.currentStreak(habit.id!);
-    final completedToday = provider.isCompletedOn(habit.id!, today);
+    final habitId = habit.id!;
 
-    return Card(
+    // Rebuild this card only when *this* habit's history changes. Watching
+    // the provider directly rebuilt every visible card whenever any habit
+    // was toggled, which is what made the screen feel sticky.
+    return Selector<HabitProvider, int>(
+      selector: (_, provider) => _signature(provider, habitId, today),
+      builder: (context, _, __) {
+        final provider = context.read<HabitProvider>();
+        final accent = _habitColor(habit);
+        final streak = provider.currentStreak(habitId);
+        final completedToday = provider.isCompletedOn(habitId, today);
+        final completedDays = provider.completedDays(habitId);
+
+        return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
         onTap: () => Navigator.push<void>(
@@ -201,10 +203,10 @@ class HabitCard extends StatelessWidget {
                           children: [
                             Icon(
                               Icons.local_fire_department_rounded,
-                              size: 16,
+                              size: 14,
                               color: streak > 0
                                   ? AppColors.warning
-                                  : AppColors.textGrey,
+                                  : AppColors.faintInkOf(context),
                             ),
                             const SizedBox(width: 4),
                             Text(
@@ -212,9 +214,9 @@ class HabitCard extends StatelessWidget {
                               style: TextStyle(
                                 color: streak > 0
                                     ? AppColors.warning
-                                    : AppColors.textGrey,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 12,
+                                    : AppColors.mutedInkOf(context),
+                                fontWeight: FontWeight.w500,
+                                fontSize: 11.5,
                               ),
                             ),
                             if (habit.hasReminder) ...[
@@ -270,7 +272,7 @@ class HabitCard extends StatelessWidget {
                     today.month,
                     today.day,
                   ).subtract(Duration(days: 13 - index));
-                  final done = provider.isCompletedOn(habit.id!, day);
+                  final done = completedDays.contains(day);
                   final isToday = _isSameDay(day, today);
                   return Expanded(
                     child: Padding(
@@ -278,17 +280,18 @@ class HabitCard extends StatelessWidget {
                       child: AspectRatio(
                         aspectRatio: 1,
                         child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 250),
+                          duration: const Duration(milliseconds: 160),
+                          curve: Curves.easeOut,
                           decoration: BoxDecoration(
                             color: done
-                                ? accent.withValues(alpha: 0.95)
-                                : accent.withValues(alpha: 0.06),
-                            borderRadius: BorderRadius.circular(5),
+                                ? accent
+                                : AppColors.surfaceMutedOf(context),
+                            borderRadius: BorderRadius.circular(4),
                             border: Border.all(
                               color: isToday
                                   ? accent
-                                  : accent.withValues(alpha: 0.28),
-                              width: isToday ? 2 : 1,
+                                  : AppColors.hairlineOf(context),
+                              width: 1,
                             ),
                           ),
                           child: done
@@ -347,6 +350,25 @@ class HabitCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+      },
+    );
+  }
+
+  /// Bitmask of the last 14 days + streak + today's state: a cheap,
+  /// structurally comparable key for [Selector].
+  static int _signature(HabitProvider provider, int habitId, DateTime today) {
+    final days = provider.completedDays(habitId);
+    final startOfToday = DateTime(today.year, today.month, today.day);
+    var mask = 0;
+    for (var i = 0; i < 14; i++) {
+      final day = startOfToday.subtract(Duration(days: 13 - i));
+      if (days.contains(day)) mask |= 1 << i;
+    }
+    return Object.hash(
+      mask,
+      provider.currentStreak(habitId),
+      days.contains(startOfToday),
     );
   }
 
@@ -520,17 +542,11 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
                       color: color,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: selected ? Colors.white : Colors.transparent,
-                        width: 3,
+                        color: selected
+                            ? AppColors.inkOf(context)
+                            : Colors.transparent,
+                        width: 2,
                       ),
-                      boxShadow: [
-                        if (selected)
-                          BoxShadow(
-                            color: color.withValues(alpha: 0.5),
-                            blurRadius: 0,
-                            spreadRadius: 2,
-                          ),
-                      ],
                     ),
                     child: selected
                         ? const Icon(
@@ -741,6 +757,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
         }
         final accent = _habitColor(habit);
         final isDark = Theme.of(context).brightness == Brightness.dark;
+        final completedDays = provider.completedDays(habit.id!);
 
         return Scaffold(
           appBar: AppBar(title: Text(habit.title)),
@@ -781,10 +798,10 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
                     focusedDay: _focusedDay,
                     selectedDayPredicate: (day) =>
                         _isSameDay(day, _selectedDay),
-                    eventLoader: (day) => provider
-                        .logsFor(habit.id!)
-                        .where((log) => _isSameDay(log.date, day))
-                        .toList(),
+                    // Markers are hidden (markerSize: 0); day completion is
+                    // rendered from the pre-computed `completedDays` set, so
+                    // there is no per-day log scan here.
+                    eventLoader: (day) => const <HabitLog>[],
                     onDaySelected: (selectedDay, focusedDay) {
                       final day = _dateOnly(selectedDay);
                       setState(() {
@@ -861,13 +878,13 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
                       defaultBuilder: (context, day, focusedDay) =>
                           _buildDayCell(
                         day,
-                        provider.isCompletedOn(habit.id!, day),
+                        completedDays.contains(_dateOnly(day)),
                         accent,
                         isDark,
                       ),
                       todayBuilder: (context, day, focusedDay) => _buildDayCell(
                         day,
-                        provider.isCompletedOn(habit.id!, day),
+                        completedDays.contains(_dateOnly(day)),
                         accent,
                         isDark,
                         isToday: true,
@@ -875,7 +892,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
                       selectedBuilder: (context, day, focusedDay) =>
                           _buildDayCell(
                         day,
-                        provider.isCompletedOn(habit.id!, day),
+                        completedDays.contains(_dateOnly(day)),
                         accent,
                         isDark,
                         isSelected: true,
@@ -912,24 +929,21 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
   }) {
     final foreground = completed
         ? Colors.white
-        : isDark
-            ? AppColors.darkTextPrimary
-            : AppColors.textDark;
+        : AppColors.inkOf(context);
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
+      duration: const Duration(milliseconds: 160),
+      curve: Curves.easeOut,
       margin: const EdgeInsets.all(2),
       decoration: BoxDecoration(
-        color: completed
-            ? accent
-            : isToday
-                ? accent.withValues(alpha: 0.14)
-                : Colors.transparent,
+        color: completed ? accent : Colors.transparent,
         shape: BoxShape.circle,
         border: Border.all(
-          color: isSelected || isToday
+          color: isSelected
               ? accent
-              : accent.withValues(alpha: 0.16),
-          width: isSelected ? 2.5 : isToday ? 2 : 1,
+              : isToday
+                  ? accent.withValues(alpha: 0.6)
+                  : AppColors.hairlineOf(context),
+          width: isSelected ? 2 : 1,
         ),
       ),
       child: Center(
@@ -938,9 +952,8 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
           style: TextStyle(
             color: completed && !isSelected ? Colors.white : foreground,
             fontSize: 13,
-            fontWeight: isToday || isSelected
-                ? FontWeight.w800
-                : FontWeight.w500,
+            fontWeight:
+                isToday || isSelected ? FontWeight.w600 : FontWeight.w400,
           ),
         ),
       ),
@@ -978,21 +991,24 @@ class _StatCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
           child: Column(
             children: [
-              Icon(icon, color: color, size: 20),
-              const SizedBox(height: 5),
+              Icon(icon, color: color.withValues(alpha: 0.9), size: 18),
+              const SizedBox(height: 6),
               Text(
                 '$value',
                 style: TextStyle(
-                  color: color,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
+                  color: AppColors.inkOf(context),
+                  fontSize: 19,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               Text(
                 label,
                 textAlign: TextAlign.center,
                 maxLines: 2,
-                style: const TextStyle(fontSize: 10),
+                style: TextStyle(
+                  fontSize: 10,
+                  color: AppColors.mutedInkOf(context),
+                ),
               ),
             ],
           ),

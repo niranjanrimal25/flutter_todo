@@ -107,15 +107,26 @@ class _AlarmTimerScreenState extends State<AlarmTimerScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Alarm & Timer'),
+        title: const Text('Alarms'),
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: AppColors.primary,
-          labelColor: AppColors.primary,
-          unselectedLabelColor: AppColors.textGrey,
+          indicatorColor: AppColors.accentOf(context),
+          indicatorSize: TabBarIndicatorSize.label,
+          indicatorWeight: 1.5,
+          dividerColor: Colors.transparent,
+          labelColor: AppColors.inkOf(context),
+          unselectedLabelColor: AppColors.mutedInkOf(context),
+          labelStyle: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+          unselectedLabelStyle: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+          ),
           tabs: const [
-            Tab(icon: Icon(Icons.alarm_rounded), text: 'Alarm'),
-            Tab(icon: Icon(Icons.timer_rounded), text: 'Timer'),
+            Tab(icon: Icon(Icons.alarm_rounded, size: 20), text: 'Alarm'),
+            Tab(icon: Icon(Icons.timer_rounded, size: 20), text: 'Timer'),
           ],
         ),
       ),
@@ -567,14 +578,14 @@ class _AlarmTabState extends State<_AlarmTab> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                 child: Card(
-                  color: Colors.amber.withValues(alpha: 0.12),
+                  color: AppColors.warning.withValues(alpha: 0.08),
                   child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Icon(Icons.info_outline_rounded,
-                            color: Colors.amber, size: 20),
+                            color: AppColors.warning, size: 18),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
@@ -585,7 +596,7 @@ class _AlarmTabState extends State<_AlarmTab> {
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
-                                  color: Colors.amber,
+                                  color: AppColors.warning,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -595,7 +606,7 @@ class _AlarmTabState extends State<_AlarmTab> {
                                 'If the app is closed, you will only receive a silent notification instead of a ringing alarm.',
                                 style: TextStyle(
                                   fontSize: 11.5,
-                                  color: Colors.amber.shade700,
+                                  color: AppColors.warning,
                                   height: 1.4,
                                 ),
                               ),
@@ -758,8 +769,8 @@ class _AlarmCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11,
                       color: alarm.isEnabled
-                          ? AppColors.primary.withValues(alpha: 0.8)
-                          : AppColors.textLight,
+                          ? AppColors.mutedInkOf(context)
+                          : AppColors.faintInkOf(context),
                     ),
                   ),
                   Text(
@@ -1084,12 +1095,12 @@ class _TimerTabState extends State<_TimerTab> {
                           value: _isRunning || remaining < _totalSeconds
                               ? progress
                               : 0,
-                          strokeWidth: 14,
+                          strokeWidth: 10,
                           strokeCap: StrokeCap.round,
-                          backgroundColor:
-                              AppColors.primary.withValues(alpha: 0.12),
-                          valueColor:
-                              const AlwaysStoppedAnimation(AppColors.primary),
+                          backgroundColor: AppColors.hairlineOf(context),
+                          valueColor: AlwaysStoppedAnimation(
+                            AppColors.accentOf(context),
+                          ),
                         ),
                       ),
                       Column(

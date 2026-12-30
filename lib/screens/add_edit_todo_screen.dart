@@ -31,8 +31,7 @@ class AddEditTodoScreen extends StatefulWidget {
   State<AddEditTodoScreen> createState() => _AddEditTodoScreenState();
 }
 
-class _AddEditTodoScreenState extends State<AddEditTodoScreen>
-    with SingleTickerProviderStateMixin {
+class _AddEditTodoScreenState extends State<AddEditTodoScreen> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _titleController;
   late TextEditingController _descController;
@@ -57,8 +56,6 @@ class _AddEditTodoScreenState extends State<AddEditTodoScreen>
   String _reminderTone = 'assets/sounds/alarm.wav';
   List<AlarmTone> _customTones = [];
   bool _hasReminder = false;
-  late AnimationController _animController;
-  late Animation<double> _fadeAnimation;
 
   final List<String> _categories = [
     'General',
@@ -108,15 +105,6 @@ class _AddEditTodoScreenState extends State<AddEditTodoScreen>
       _nepaliDueDate = _dueDate!.toNepaliDateTime();
     }
 
-    _animController = AnimationController(
-      duration: const Duration(milliseconds: 600),
-      vsync: this,
-    );
-    _fadeAnimation = CurvedAnimation(
-      parent: _animController,
-      curve: Curves.easeInOut,
-    );
-    _animController.forward();
     _recoverLostImage();
   }
 
@@ -132,9 +120,7 @@ class _AddEditTodoScreenState extends State<AddEditTodoScreen>
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: FadeTransition(
-        opacity: _fadeAnimation,
-        child: Form(
+      body: Form(
           key: _formKey,
           child: ListView(
             padding: const EdgeInsets.all(20),
@@ -379,22 +365,22 @@ class _AddEditTodoScreenState extends State<AddEditTodoScreen>
                   padding: const EdgeInsets.symmetric(
                       horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
-                    color: Colors.amber.withValues(alpha: 0.1),
+                    color: AppColors.warning.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                        color: Colors.amber.withValues(alpha: 0.4)),
+                        color: AppColors.warning.withValues(alpha: 0.35)),
                   ),
                   child: Row(
                     children: [
                       const Icon(Icons.info_outline_rounded,
-                          size: 15, color: Colors.amber),
+                          size: 15, color: AppColors.warning),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'iOS: keep the app in the background (not closed) for reminders to ring.',
                           style: TextStyle(
                             fontSize: 11,
-                            color: Colors.amber.shade700,
+                            color: AppColors.warning,
                             height: 1.3,
                           ),
                         ),
@@ -551,53 +537,39 @@ class _AddEditTodoScreenState extends State<AddEditTodoScreen>
 
               const SizedBox(height: 32),
 
-              // Save Button
+              // Save action — a flat filled button from the theme rather than
+              // an elevated one with a coloured shadow.
               SizedBox(
-                height: 56,
-                child: ElevatedButton(
+                height: 50,
+                width: double.infinity,
+                child: FilledButton.icon(
                   onPressed: _saveTodo,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    elevation: 4,
-                    shadowColor: AppColors.primary.withValues(alpha: 0.4),
+                  icon: Icon(
+                    _isEditing
+                        ? Icons.check_rounded
+                        : Icons.add_rounded,
+                    size: 19,
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(_isEditing
-                          ? Icons.save_rounded
-                          : Icons.add_task_rounded),
-                      const SizedBox(width: 8),
-                      Text(
-                        _isEditing ? 'Update Task' : 'Create Task',
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
+                  label: Text(_isEditing ? 'Save changes' : 'Create task'),
                 ),
               ),
               const SizedBox(height: 20),
             ],
           ),
         ),
-      ),
     );
   }
 
   Widget _buildSectionLabel(String label, bool isDark) {
+    // Small, quiet section markers keep a long form scannable without adding
+    // another layer of heavy headings.
     return Text(
-      label,
+      label.toUpperCase(),
       style: TextStyle(
-        fontSize: 15,
+        fontSize: 10.5,
         fontWeight: FontWeight.w600,
-        color: isDark ? AppColors.darkTextPrimary : AppColors.textDark,
+        letterSpacing: 1.2,
+        color: AppColors.mutedInkOf(context),
       ),
     );
   }
@@ -1660,6 +1632,11 @@ class _AddEditTodoScreenState extends State<AddEditTodoScreen>
                       width: 92,
                       height: 92,
                       fit: BoxFit.cover,
+                      // Downsample at decode time; a 12 MP camera photo
+                      // decoded at full size is a multi-megabyte texture.
+                      cacheWidth: 276,
+                      cacheHeight: 276,
+                      gaplessPlayback: true,
                       errorBuilder: (context, error, stackTrace) {
                         return Container(
                           width: 92,
@@ -2023,7 +2000,6 @@ class _AddEditTodoScreenState extends State<AddEditTodoScreen>
     _descController.dispose();
     _newSubtaskController.dispose();
     _editingSubtaskController.dispose();
-    _animController.dispose();
     super.dispose();
   }
 }

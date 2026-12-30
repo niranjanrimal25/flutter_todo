@@ -15,7 +15,6 @@ dependencies:
   sqflite: ^2.4.3
   path: ^1.9.1
   intl: ^0.20.3
-  google_fonts: ^8.2.1
   flutter_slidable: ^4.0.3
   timezone: ^0.11.1
   permission_handler: ^13.0.1
@@ -47,8 +46,8 @@ flutter:
     - assets/images/
 
 flutter_native_splash:
-  color: "#6C63FF"
-  color_dark: "#6C63FF"
+  color: "#1C1C1E"
+  color_dark: "#1C1C1E"
   image: assets/images/splash_logo.png
   android: true
   ios: true
@@ -56,11 +55,11 @@ flutter_native_splash:
   android_gravity: center
   ios_content_mode: center
   android_12:
-    color: "#6C63FF"
-    color_dark: "#6C63FF"
+    color: "#1C1C1E"
+    color_dark: "#1C1C1E"
     image: assets/images/splash_logo.png
-    icon_background_color: "#6C63FF"
-    icon_background_color_dark: "#6C63FF"
+    icon_background_color: "#1C1C1E"
+    icon_background_color_dark: "#1C1C1E"
 
 # Run `dart run flutter_launcher_icons` after changing these assets.
 # Android uses separate adaptive foreground/background layers; iOS uses the
@@ -71,7 +70,7 @@ flutter_launcher_icons:
   image_path: assets/images/app_icon.png
   remove_alpha_ios: true
   min_sdk_android: 21
-  adaptive_icon_background: "#6C63FF"
+  adaptive_icon_background: "#1C1C1E"
   adaptive_icon_foreground: assets/images/app_icon_foreground.png
   adaptive_icon_monochrome: assets/images/app_icon_foreground.png
   adaptive_icon_foreground_inset: 0

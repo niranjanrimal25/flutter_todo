@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -30,53 +30,23 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
+class _HomeScreenState extends State<HomeScreen> {
   bool _isSearching = false;
   _HomeViewMode _viewMode = _HomeViewMode.list;
   final _searchController = TextEditingController();
   Timer? _searchDebounce;
-  late AnimationController _fabController;
-  late Animation<double> _fabAnimation;
 
-  @override
-  void initState() {
-    super.initState();
-
-    _fabController = AnimationController(
-      duration: const Duration(milliseconds: 600),
-      vsync: this,
-    );
-    _fabAnimation = CurvedAnimation(
-      parent: _fabController,
-      curve: Curves.elasticOut,
-    );
-    _fabController.forward();
-    // Todos are loaded once by MainShell before this screen is shown.
-  }
+  // Todos are loaded once by MainShell before this screen is shown. All
+  // animation controllers that used to live here (an elastic FAB entrance)
+  // have been removed: animating a scale on an elevated surface on the first
+  // frame of the app is pure cost, and the bounce is what made the screen
+  // feel "wobbly" rather than crisp.
 
   String _getGreeting() {
     final hour = DateTime.now().hour;
-    if (hour < 12) return 'Good Morning ☀️';
-    if (hour < 17) return 'Good Afternoon 🌤️';
-    return 'Good Evening 🌙';
-  }
-
-  String _viewModeLabel(_HomeViewMode mode) {
-    switch (mode) {
-      case _HomeViewMode.list:
-        return 'List';
-      case _HomeViewMode.kanban:
-        return 'Kanban';
-    }
-  }
-
-  IconData _viewModeIcon(_HomeViewMode mode) {
-    switch (mode) {
-      case _HomeViewMode.list:
-        return Icons.view_list_rounded;
-      case _HomeViewMode.kanban:
-        return Icons.view_kanban_rounded;
-    }
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
   }
 
   IconData _syncIcon(CloudSyncState state) {
@@ -100,12 +70,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
     return Scaffold(
       body: SafeArea(
+        bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHeader(isDark),
             _buildQuietHoursIndicator(isDark),
-            _buildStatsRow(isDark),
+            _buildSummaryRow(isDark),
             _buildFilterChips(isDark),
             if (_isSearching) _buildSearchBar(),
             Expanded(
@@ -117,215 +88,228 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           ],
         ),
       ),
-      floatingActionButton: ScaleTransition(
-        scale: _fabAnimation,
-        child: FloatingActionButton.extended(
-          onPressed: () => _navigateToAddEdit(context),
-          icon: const Icon(Icons.add_rounded, size: 24),
-          label: const Text('Add Task',
-              style: TextStyle(fontWeight: FontWeight.w600)),
-        ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _navigateToAddEdit(context),
+        icon: const Icon(Icons.add_rounded, size: 20),
+        label: const Text('New task'),
       ),
     );
   }
 
   Widget _buildHeader(bool isDark) {
-    final nepaliToday = NepaliDateTime.now();
-    final nepaliMonths = [
-      'बैशाख', 'जेठ', 'असार', 'श्रावण',
-      'भदौ', 'असोज', 'कार्तिक', 'मंसिर',
-      'पौष', 'माघ', 'फागुन', 'चैत्र',
-    ];
-    final nepaliDigits = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
-
-    String toNepali(int n) {
-      return n
-          .toString()
-          .split('')
-          .map((d) => nepaliDigits[int.parse(d)])
-          .join();
-    }
+    final theme = Theme.of(context);
+    final ink = AppColors.inkOf(context);
+    final muted = AppColors.mutedInkOf(context);
+    final nepaliDate = _nepaliDateLine();
 
     return RepaintBoundary(
       child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _getGreeting(),
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? AppColors.darkTextPrimary : AppColors.textDark,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${toNepali(nepaliToday.year)} ${nepaliMonths[nepaliToday.month - 1]} ${toNepali(nepaliToday.day)}',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  DateFormat('EEEE, MMMM dd').format(DateTime.now()),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: isDark ? AppColors.darkTextSecondary : AppColors.textGrey,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Row(
-            children: [
-              IconButton(
-                tooltip: 'Voice command',
-                onPressed: () => Navigator.push<void>(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => const VoiceInputScreen(autoStart: true),
-                  ),
-                ),
-                icon: const Icon(Icons.mic_none_rounded),
-                style: IconButton.styleFrom(
-                  backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                  foregroundColor: AppColors.primary,
-                ),
-              ),
-              const SizedBox(width: 8),
-              PopupMenuButton<String>(
-                tooltip: 'More options',
-                padding: EdgeInsets.zero,
-                icon: const Icon(Icons.more_horiz_rounded),
-                onSelected: (action) {
-                  switch (action) {
-                    case 'quiet':
-                      _showQuietHoursDialog();
-                      break;
-                    case 'sync':
-                      _showSyncDialog();
-                      break;
-                    case 'theme':
-                      context.read<ThemeProvider>().toggleTheme();
-                      break;
-                    case 'list':
-                      setState(() => _viewMode = _HomeViewMode.list);
-                      break;
-                    case 'kanban':
-                      setState(() => _viewMode = _HomeViewMode.kanban);
-                      break;
-                    case 'search':
-                      setState(() {
-                        _isSearching = !_isSearching;
-                        if (!_isSearching) {
-                          _searchController.clear();
-                          context.read<TodoProvider>().search('');
-                        }
-                      });
-                      break;
-                  }
-                },
-                itemBuilder: (context) => [
-                  const PopupMenuItem(
-                    value: 'quiet',
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.nightlight_outlined),
-                      title: Text('Quiet Hours'),
+        padding: const EdgeInsets.fromLTRB(20, 18, 10, 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _getGreeting(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontSize: 25,
+                      color: ink,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const PopupMenuItem(
-                    value: 'sync',
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.cloud_sync_rounded),
-                      title: Text('Sync tasks'),
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'theme',
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(
-                        Theme.of(context).brightness == Brightness.dark
-                            ? Icons.light_mode_rounded
-                            : Icons.dark_mode_rounded,
-                      ),
-                      title: Text(
-                        Theme.of(context).brightness == Brightness.dark
-                            ? 'Light theme'
-                            : 'Dark theme',
-                      ),
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'list',
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.view_list_rounded),
-                      title: Text(
-                        'List view${_viewMode == _HomeViewMode.list ? ' ✓' : ''}',
-                      ),
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'kanban',
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.view_kanban_rounded),
-                      title: Text(
-                        'Kanban${_viewMode == _HomeViewMode.kanban ? ' ✓' : ''}',
-                      ),
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'search',
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(
-                        _isSearching
-                            ? Icons.close_rounded
-                            : Icons.search_rounded,
-                      ),
-                      title: Text(_isSearching ? 'Close search' : 'Search'),
+                  const SizedBox(height: 5),
+                  Text(
+                    '$nepaliDate  ·  ${DateFormat('EEE, MMM d').format(DateTime.now())}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: muted,
+                      letterSpacing: 0.1,
                     ),
                   ),
                 ],
               ),
-            ],
-          ),
-        ],
-      ),
+            ),
+            IconButton(
+              tooltip: 'Voice command',
+              onPressed: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const VoiceInputScreen(autoStart: true),
+                ),
+              ),
+              icon: const Icon(Icons.mic_none_rounded, size: 21),
+              color: muted,
+            ),
+            PopupMenuButton<String>(
+              tooltip: 'More',
+              icon: Icon(Icons.more_horiz_rounded, size: 22, color: muted),
+              onSelected: _handleMenuAction,
+              itemBuilder: _buildMenuItems,
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildStatsRow(bool isDark) {
+  String _nepaliDateLine() {
+    final today = NepaliDateTime.now();
+    const months = [
+      'बैशाख', 'जेठ', 'असार', 'श्रावण',
+      'भदौ', 'असोज', 'कार्तिक', 'मंसिर',
+      'पौष', 'माघ', 'फागुन', 'चैत्र',
+    ];
+    return '${_toNepaliDigits(today.day)} ${months[today.month - 1]} '
+        '${_toNepaliDigits(today.year)}';
+  }
+
+  static const List<String> _nepaliDigits = [
+    '०', '१', '२', '३', '४', '५', '६', '७', '८', '९',
+  ];
+
+  String _toNepaliDigits(int number) {
+    return number
+        .toString()
+        .split('')
+        .map((digit) => _nepaliDigits[int.parse(digit)])
+        .join();
+  }
+
+  void _handleMenuAction(String action) {
+    switch (action) {
+      case 'quiet':
+        _showQuietHoursDialog();
+        break;
+      case 'sync':
+        _showSyncDialog();
+        break;
+      case 'theme':
+        context.read<ThemeProvider>().toggleTheme();
+        break;
+      case 'list':
+        setState(() => _viewMode = _HomeViewMode.list);
+        break;
+      case 'kanban':
+        setState(() => _viewMode = _HomeViewMode.kanban);
+        break;
+      case 'search':
+        setState(() {
+          _isSearching = !_isSearching;
+          if (!_isSearching) {
+            _searchController.clear();
+            context.read<TodoProvider>().search('');
+          }
+        });
+        break;
+    }
+  }
+
+  List<PopupMenuEntry<String>> _buildMenuItems(BuildContext context) {
+    final isList = _viewMode == _HomeViewMode.list;
+    return [
+      const PopupMenuItem(
+        value: 'search',
+        child: _MenuRow(icon: Icons.search_rounded, label: 'Search'),
+      ),
+      const PopupMenuItem(
+        value: 'quiet',
+        child: _MenuRow(icon: Icons.nightlight_outlined, label: 'Quiet hours'),
+      ),
+      const PopupMenuItem(
+        value: 'sync',
+        child: _MenuRow(icon: Icons.cloud_sync_rounded, label: 'Sync tasks'),
+      ),
+      PopupMenuItem(
+        value: 'theme',
+        child: _MenuRow(
+          icon: Theme.of(context).brightness == Brightness.dark
+              ? Icons.light_mode_rounded
+              : Icons.dark_mode_rounded,
+          label: Theme.of(context).brightness == Brightness.dark
+              ? 'Light theme'
+              : 'Dark theme',
+        ),
+      ),
+      PopupMenuItem(
+        value: 'list',
+        child: _MenuRow(
+          icon: Icons.view_list_rounded,
+          label: 'List view',
+          trailingCheck: isList,
+        ),
+      ),
+      PopupMenuItem(
+        value: 'kanban',
+        child: _MenuRow(
+          icon: Icons.view_kanban_rounded,
+          label: 'Board view',
+          trailingCheck: !isList,
+        ),
+      ),
+    ];
+  }
+
+  /// One quiet line of stats and a 3px completion bar instead of three
+  /// coloured, animated tiles. Less ink, less noise, and it never rebuilds
+  /// an integer tween on every provider notification.
+  Widget _buildSummaryRow(bool isDark) {
     return Selector<TodoProvider, (int, int, int)>(
       selector: (_, p) => (p.totalCount, p.pendingCount, p.completedCount),
       builder: (context, counts, _) {
         final (total, pending, completed) = counts;
+        final ink = AppColors.inkOf(context);
+        final muted = AppColors.mutedInkOf(context);
+        final hairline = AppColors.hairlineOf(context);
+        final ratio = total == 0 ? 0.0 : completed / total;
+
         return RepaintBoundary(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            child: Row(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildStatCard('Total', total.toString(),
-                    Icons.list_alt_rounded, AppColors.primary, isDark),
-                const SizedBox(width: 12),
-                _buildStatCard('Pending', pending.toString(),
-                    Icons.pending_actions_rounded, AppColors.warning, isDark),
-                const SizedBox(width: 12),
-                _buildStatCard('Done', completed.toString(),
-                    Icons.task_alt_rounded, AppColors.success, isDark),
+                Row(
+                  children: [
+                    Text(
+                      '$total ${total == 1 ? 'task' : 'tasks'}',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: ink,
+                      ),
+                    ),
+                    _dot(muted),
+                    Text(
+                      '$pending pending',
+                      style: TextStyle(fontSize: 12.5, color: muted),
+                    ),
+                    _dot(muted),
+                    Text(
+                      '$completed done',
+                      style: TextStyle(fontSize: 12.5, color: muted),
+                    ),
+                  ],
+                ),
+                if (total > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(
+                        value: ratio,
+                        minHeight: 3,
+                        backgroundColor: hairline,
+                        color: ink,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -334,101 +318,55 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
-  Widget _buildStatCard(
-      String label, String count, IconData icon, Color color, bool isDark) {
-    return Expanded(
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: isDark
-              ? color.withValues(alpha: 0.15)
-              : color.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withValues(alpha: 0.2)),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: color, size: 24),
-            const SizedBox(height: 8),
-            TweenAnimationBuilder<int>(
-              tween: IntTween(begin: 0, end: int.tryParse(count) ?? 0),
-              duration: const Duration(milliseconds: 600),
-              builder: (context, value, _) {
-                return Text(
-                  value.toString(),
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: color,
-                  ),
-                );
-              },
-            ),
-            Text(
-              label,
-              style: TextStyle(fontSize: 12, color: color.withValues(alpha: 0.8)),
-            ),
-          ],
-        ),
+  Widget _dot(Color color) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Text(
+        '·',
+        style: TextStyle(color: color, fontSize: 12.5),
       ),
     );
   }
 
   Widget _buildFilterChips(bool isDark) {
-    return Consumer<TodoProvider>(
-      builder: (context, provider, _) {
-        // A Wrap (instead of a horizontal scroll view) keeps every filter
-        // label fully visible — "Today", "Completed", "Pending" etc. are
-        // never truncated and wrap to a second line when needed.
+    return Selector<TodoProvider, TodoFilter>(
+      selector: (_, p) => p.currentFilter,
+      builder: (context, current, _) {
+        final theme = Theme.of(context);
+        final accent = theme.colorScheme.primary;
+        final onAccent = theme.colorScheme.onPrimary;
+        final muted = AppColors.mutedInkOf(context);
+        final hairline = AppColors.hairlineOf(context);
+
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
           child: Wrap(
-            spacing: 10,
+            spacing: 8,
             runSpacing: 8,
             children: TodoFilter.values.map((filter) {
-              final isSelected = provider.currentFilter == filter;
-              return AnimatedScale(
-                  scale: isSelected ? 1.05 : 1.0,
-                  duration: const Duration(milliseconds: 200),
-                  child: FilterChip(
-                    selected: isSelected,
-                    avatar: Icon(
-                      filter.icon,
-                      size: 16,
-                      color: isSelected ? Colors.white : AppColors.textGrey,
-                    ),
-                    label: Text(filter.displayName),
-                    labelStyle: TextStyle(
-                      color: isSelected
-                          ? Colors.white
-                          : isDark
-                              ? AppColors.darkTextSecondary
-                              : AppColors.textGrey,
-                      fontWeight: FontWeight.w500,
-                      fontSize: 13,
-                    ),
-                    selectedColor: AppColors.primary,
-                    backgroundColor:
-                        isDark ? AppColors.darkCard : AppColors.cardWhite,
-                    checkmarkColor: Colors.white,
-                    showCheckmark: false,
-                    elevation: isSelected ? 4 : 0,
-                    shadowColor: AppColors.primary.withValues(alpha: 0.3),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                      side: BorderSide(
-                        color: isSelected
-                            ? AppColors.primary
-                            : isDark
-                                ? AppColors.darkTextSecondary.withValues(alpha: 0.3)
-                                : AppColors.textLight.withValues(alpha: 0.5),
-                      ),
-                    ),
-                    onSelected: (_) => provider.setFilter(filter),
-                  ),
-                );
+              final selected = current == filter;
+              return ChoiceChip(
+                selected: selected,
+                showCheckmark: false,
+                avatar: Icon(
+                  filter.icon,
+                  size: 15,
+                  color: selected ? onAccent : muted,
+                ),
+                label: Text(filter.displayName),
+                labelStyle: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
+                  color: selected ? onAccent : muted,
+                ),
+                selectedColor: accent,
+                backgroundColor: Colors.transparent,
+                side: BorderSide(color: selected ? accent : hairline),
+                shape: const StadiumBorder(),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onSelected: (_) => context.read<TodoProvider>().setFilter(filter),
+              );
             }).toList(),
           ),
         );
@@ -437,43 +375,34 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   Widget _buildSearchBar() {
-    return AnimatedSlide(
-      offset: _isSearching ? Offset.zero : const Offset(0, -1),
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOutCubic,
-      child: AnimatedOpacity(
-        opacity: _isSearching ? 1.0 : 0.0,
-        duration: const Duration(milliseconds: 300),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-          child: TextField(
-            controller: _searchController,
-            autofocus: true,
-            onChanged: (value) {
-              _searchDebounce?.cancel();
-              _searchDebounce = Timer(const Duration(milliseconds: 300), () {
-                if (mounted) context.read<TodoProvider>().search(value);
-              });
-            },
-            decoration: InputDecoration(
-              hintText: 'Search tasks...',
-              prefixIcon:
-                  const Icon(Icons.search_rounded, color: AppColors.textGrey),
-              suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                valueListenable: _searchController,
-                builder: (context, value, _) {
-                  return value.text.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear_rounded),
-                          onPressed: () {
-                            _searchController.clear();
-                            context.read<TodoProvider>().search('');
-                          },
-                        )
-                      : const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+      child: TextField(
+        controller: _searchController,
+        autofocus: true,
+        textInputAction: TextInputAction.search,
+        onChanged: (value) {
+          _searchDebounce?.cancel();
+          _searchDebounce = Timer(const Duration(milliseconds: 220), () {
+            if (mounted) context.read<TodoProvider>().search(value);
+          });
+        },
+        decoration: InputDecoration(
+          hintText: 'Search tasks',
+          prefixIcon: const Icon(Icons.search_rounded, size: 20),
+          suffixIcon: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _searchController,
+            builder: (context, value, _) {
+              if (value.text.isEmpty) return const SizedBox.shrink();
+              return IconButton(
+                icon: const Icon(Icons.close_rounded, size: 18),
+                tooltip: 'Clear',
+                onPressed: () {
+                  _searchController.clear();
+                  context.read<TodoProvider>().search('');
                 },
-              ),
-            ),
+              );
+            },
           ),
         ),
       ),
@@ -481,30 +410,30 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   Widget _buildQuietHoursIndicator(bool isDark) {
-    return Consumer<QuietHoursProvider>(
-      builder: (context, provider, _) {
-        if (!provider.isActiveNow) return const SizedBox.shrink();
+    return Selector<QuietHoursProvider, bool>(
+      selector: (_, provider) => provider.isActiveNow,
+      builder: (context, active, _) {
+        if (!active) return const SizedBox.shrink();
+        final provider = context.read<QuietHoursProvider>();
         final until = TimeOfDay.fromDateTime(
           provider.settings.endTimeForDisplay,
         ).format(context);
         return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+          padding: const EdgeInsets.fromLTRB(20, 2, 20, 2),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.nightlight_round,
-                size: 16,
-                color: AppColors.warning,
+                size: 13,
+                color: AppColors.mutedInkOf(context),
               ),
               const SizedBox(width: 6),
               Text(
-                'Quiet hours active until $until',
+                'Quiet hours until $until',
                 style: TextStyle(
-                  color: isDark
-                      ? AppColors.darkTextSecondary
-                      : AppColors.textGrey,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                  color: AppColors.mutedInkOf(context),
+                  fontSize: 11.5,
+                  letterSpacing: 0.1,
                 ),
               ),
             ],
@@ -934,41 +863,50 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   Widget _buildTodoList(bool isDark) {
-    return Consumer<TodoProvider>(
-      builder: (context, provider, _) {
-        final todos = provider.todos;
+    return Selector<TodoProvider, List<Todo>>(
+      // Only rebuild the list when the visible rows actually change — not on
+      // unrelated notifications such as a cloud-sync state change.
+      selector: (_, provider) => provider.todos,
+      shouldRebuild: (previous, next) => !listEquals(previous, next),
+      builder: (context, todos, _) {
 
-        return AnimatedSwitcher(
-          duration: const Duration(milliseconds: 300),
-          child: ListView.builder(
-            key: ValueKey(provider.currentFilter),
-            padding: const EdgeInsets.only(bottom: 100),
-            itemCount: todos.isEmpty ? 2 : todos.length + 1,
-            itemBuilder: (context, index) {
-              if (index == 0) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                  child: NepaliCalendarWidget(),
-                );
-              }
-              if (index == 1 && todos.isEmpty) {
-                return const Padding(
-                  padding: EdgeInsets.only(top: 48),
-                  child: EmptyState(),
-                );
-              }
-              final todoIndex = todos.isEmpty ? index - 2 : index - 1;
-              final todo = todos[todoIndex];
-              return _AnimatedTodoItem(
-                key: ValueKey(todo.id ?? todo.createdAt.toIso8601String()),
-                index: todoIndex,
-                todo: todo,
-                onToggle: () => _toggleTodo(todo),
-                onEdit: () => _navigateToAddEdit(context, todo: todo),
-                onDelete: () => _showDeleteDialog(context, todo.id!),
-              );
-            },
+        // A single ListView.builder: lazy layout, one repaint boundary per
+        // row. The previous version wrapped the whole list in an
+        // AnimatedSwitcher keyed by the active filter, which cross-faded
+        // (and therefore rebuilt/rasterised) every visible card whenever a
+        // filter or search result changed.
+        return ListView.builder(
+          padding: const EdgeInsets.only(bottom: 120),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
           ),
+          itemCount: todos.isEmpty ? 2 : todos.length + 1,
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return const Padding(
+                padding: EdgeInsets.fromLTRB(0, 2, 0, 2),
+                child: NepaliCalendarWidget(),
+              );
+            }
+            if (index == 1 && todos.isEmpty) {
+              return const Padding(
+                padding: EdgeInsets.only(top: 36),
+                child: EmptyState(
+                  message: 'Nothing here yet.\nAdd your first task to begin.',
+                ),
+              );
+            }
+            final todoIndex = todos.isEmpty ? index - 2 : index - 1;
+            final todo = todos[todoIndex];
+            return _TodoListItem(
+              key: ValueKey(todo.id ?? todo.createdAt.toIso8601String()),
+              todo: todo,
+              onToggle: () => _toggleTodo(todo),
+              onEdit: () => _navigateToAddEdit(context, todo: todo),
+              onDelete: () => _showDeleteDialog(context, todo.id!),
+            );
+          },
         );
       },
     );
@@ -988,20 +926,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   void _navigateToAddEdit(BuildContext context, {Todo? todo}) {
+    // The shared page transition (a horizontal slide on every platform) is
+    // both lighter than a custom 400 ms slide-up and consistent with the
+    // rest of the app.
     Navigator.push(
       context,
-      PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            AddEditTodoScreen(todo: todo),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          final tween = Tween(begin: const Offset(0, 1), end: Offset.zero)
-              .chain(CurveTween(curve: Curves.easeOutCubic));
-          return SlideTransition(
-            position: animation.drive(tween),
-            child: child,
-          );
-        },
-        transitionDuration: const Duration(milliseconds: 400),
+      MaterialPageRoute<void>(
+        builder: (_) => AddEditTodoScreen(todo: todo),
       ),
     );
   }
@@ -1010,29 +941,24 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
-          children: [
-            Icon(Icons.delete_outline_rounded, color: AppColors.danger),
-            SizedBox(width: 8),
-            Text('Delete Task'),
-          ],
+        title: const Text('Delete task?'),
+        content: const Text(
+          'This removes the task, its reminder and any attached image.',
         ),
-        content: const Text('Are you sure you want to delete this task?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Cancel'),
           ),
-          ElevatedButton(
+          FilledButton(
             onPressed: () async {
               Navigator.pop(ctx);
               final provider = context.read<TodoProvider>();
               await provider.deleteTodo(id);
               if (!context.mounted) return;
-              AppFeedback.success(context, 'Task deleted successfully');
+              AppFeedback.success(context, 'Task deleted');
             },
-            style: ElevatedButton.styleFrom(
+            style: FilledButton.styleFrom(
               backgroundColor: AppColors.danger,
               foregroundColor: Colors.white,
             ),
@@ -1047,23 +973,20 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   void dispose() {
     _searchDebounce?.cancel();
     _searchController.dispose();
-    _fabController.dispose();
     super.dispose();
   }
 }
 
-/// Separate widget to avoid rebuilding the entire list when animating
-/// individual items. Uses [ListView.builder] for lazy rendering.
-class _AnimatedTodoItem extends StatelessWidget {
-  final int index;
+/// One task row. Wrapped in its own repaint boundary so toggling a checkbox
+/// never repaints the rest of the list.
+class _TodoListItem extends StatelessWidget {
   final Todo todo;
   final VoidCallback onToggle;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
-  const _AnimatedTodoItem({
+  const _TodoListItem({
     super.key,
-    required this.index,
     required this.todo,
     required this.onToggle,
     required this.onEdit,
@@ -1072,11 +995,46 @@ class _AnimatedTodoItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TodoCard(
-      todo: todo,
-      onToggle: onToggle,
-      onEdit: onEdit,
-      onDelete: onDelete,
+    return RepaintBoundary(
+      child: TodoCard(
+        todo: todo,
+        onToggle: onToggle,
+        onEdit: onEdit,
+        onDelete: onDelete,
+      ),
+    );
+  }
+}
+
+/// Compact, text-first menu row used by the overflow menu.
+class _MenuRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool trailingCheck;
+
+  const _MenuRow({
+    required this.icon,
+    required this.label,
+    this.trailingCheck = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = AppColors.inkOf(context);
+    final muted = AppColors.mutedInkOf(context);
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: muted),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 13.5, color: ink),
+          ),
+        ),
+        if (trailingCheck)
+          Icon(Icons.check_rounded, size: 16, color: ink),
+      ],
     );
   }
 }

@@ -512,7 +512,7 @@ void main() {
       );
 
       expect(
-        find.text('No tasks yet!\nTap + to add your first task'),
+        find.text('No tasks yet.\nTap New task to add your first one.'),
         findsOneWidget,
       );
       expect(find.byIcon(Icons.checklist_rounded), findsOneWidget);

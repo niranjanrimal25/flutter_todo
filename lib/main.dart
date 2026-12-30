@@ -40,11 +40,10 @@ void main() {
     _configureNativeNotificationChannel();
   }
 
+  // Icon brightness comes from MainShell's AnnotatedRegion so it follows the
+  // active theme; only the transparent background is set globally here.
   SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.dark,
-    ),
+    const SystemUiOverlayStyle(statusBarColor: Colors.transparent),
   );
 
   // Render the first Flutter frame immediately. Native alarm/notification
@@ -188,6 +187,10 @@ class MyApp extends StatelessWidget {
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
             themeMode: themeProvider.themeMode,
+            // Theme switches cross-fade instead of snapping, which reads as
+            // intentional rather than like a repaint glitch.
+            themeAnimationDuration: const Duration(milliseconds: 220),
+            themeAnimationCurve: Curves.easeOut,
             home: const MainShell(),
           );
         },

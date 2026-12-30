@@ -11,7 +11,6 @@ import '../providers/todo_provider.dart';
 import '../services/alarm_scheduler.dart';
 import '../services/notification_service.dart';
 import '../services/storage_service.dart';
-import '../utils/constants.dart';
 import '../widgets/app_feedback.dart';
 
 /// Full-screen ring screen shown when an alarm or a timer fires.
@@ -209,7 +208,7 @@ class _RingScreenState extends State<RingScreen> {
         child: DecoratedBox(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFF2D3436), Color(0xFF1A1A2E)],
+              colors: [Color(0xFF1D1D1F), Color(0xFF0B0B0C)],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             ),
@@ -229,26 +228,22 @@ class _RingScreenState extends State<RingScreen> {
                       : widget.isAlarm
                           ? Icons.alarm_rounded
                           : Icons.timer_rounded,
-                  size: 120,
-                  color: widget.isRecurringReminder
-                      ? AppColors.primary
-                      : widget.isAlarm
-                          ? AppColors.danger
-                          : AppColors.primary,
+                  size: 88,
+                  color: Colors.white,
                 ),
                 const SizedBox(height: 24),
                 Text(
                   widget.isRecurringReminder
-                      ? '📋 TASK REMINDER'
+                      ? 'TASK REMINDER'
                       : widget.isAlarm
-                          ? '⏰ ALARM'
-                          : '⏱️ TIMER FINISHED',
+                          ? 'ALARM'
+                          : 'TIMER FINISHED',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 2,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 4,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -276,7 +271,7 @@ class _RingScreenState extends State<RingScreen> {
                     );
                   },
                   child: Text(
-                    '🔔 Ringing…',
+                    'Ringing',
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.7),
                       fontSize: 15,
@@ -295,7 +290,7 @@ class _RingScreenState extends State<RingScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 32, vertical: 14),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                     ),
                   ),
@@ -305,13 +300,13 @@ class _RingScreenState extends State<RingScreen> {
                   icon: const Icon(Icons.stop_circle_rounded),
                   label: const Text('Stop'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        widget.isAlarm ? AppColors.danger : AppColors.primary,
-                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.white,
+                    foregroundColor: const Color(0xFF111113),
+                    elevation: 0,
                     padding: const EdgeInsets.symmetric(
                         horizontal: 48, vertical: 16),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                   ),
                 ),

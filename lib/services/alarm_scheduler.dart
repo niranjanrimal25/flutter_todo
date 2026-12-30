@@ -335,7 +335,7 @@ class AlarmRingScheduler {
             // with the explicit Stop action or the full-screen UI.
             androidStopAlarmOnDismiss: false,
             icon: 'ic_alarm_notification',
-            iconColor: const Color(0xFF6C63FF),
+            iconColor: const Color(0xFF1C1C1E),
           ),
         ),
       );
