@@ -42,6 +42,32 @@ Run the tests:
 flutter test
 ```
 
+### If `flutter run` fails in `:alarm:compileDebugKotlin`
+
+Expect errors like `Unresolved reference 'AlarmStorage'` /
+`'WarningNotificationState'` inside `alarm-5.15.0`. That is a bad combination of
+plugin version and toolchain, not the app code:
+
+- `pubspec.yaml` pins `alarm: 5.12.0` on purpose. It is the version this
+  `pubspec.lock` was generated with. Do not widen it to `^5.11.0` unless you are
+  ready to rebuild the Android toolchain (see below).
+- If the pub cache still holds a half-built copy, clear it once:
+
+  ```bash
+  cd android && ./gradlew --stop && cd ..
+  flutter clean
+  rm -rf ~/.pub-cache/hosted/pub.dev/alarm-5.15.0
+  flutter pub get
+  flutter run
+  ```
+
+- Widening to `^5.11.0` again only works after the toolchain is aligned with
+  what the plugin's own `android/build.gradle` expects (AGP 8.7 / Kotlin 2.2):
+  lower `com.android.application` to `8.9.x` and `org.jetbrains.kotlin.android`
+  to `2.2.20` in `android/settings.gradle.kts` (and Gradle to 8.x in
+  `android/gradle/wrapper/gradle-wrapper.properties`), or move the whole project
+  to AGP 9 built-in Kotlin and drop the explicit Kotlin plugin.
+
 ## Project structure
 
 - `lib/models/` — `todo.dart`, `subtask.dart`, `habit.dart`, `habit_log.dart`, and `alarm.dart` with SQLite (de)serialization

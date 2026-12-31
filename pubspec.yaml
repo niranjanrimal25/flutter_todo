@@ -20,7 +20,11 @@ dependencies:
   permission_handler: ^13.0.1
   nepali_utils: ^3.0.8
   nepali_date_picker: ^7.0.1
-  alarm: ^5.11.0
+  # Pinned on purpose. 5.14/5.15 reworked the Android Kotlin sources and fail to
+  # compile on this project's AGP 9.1 / Kotlin 2.4 toolchain
+  # (:alarm:compileDebugKotlin -> unresolved AlarmStorage / WarningNotificationState).
+  # 5.12.0 is the version this lockfile shipped with.
+  alarm: 5.12.0
   image_picker: ^1.2.3
   path_provider: ^2.1.5
   audioplayers: ^6.6.0
